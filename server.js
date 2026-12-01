@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // 연락처/사이트명은 코드 수정 없이 Railway Variables 에서 바꿀 수 있게 환경변수로 분리
 const config = {
-  siteName: process.env.SITE_NAME ?? "기프트카드 안내",
+  siteName: process.env.SITE_NAME ?? "Violet 礼品卡说明",
   contactUrl: process.env.CONTACT_URL ?? "#",          // 예: 카카오톡 오픈채팅 링크
   contactLabel: process.env.CONTACT_LABEL ?? "카카오톡으로 문의하기",
   surveyUrl: process.env.SURVEY_URL ?? "",              // 구글 폼 등 설문 링크
