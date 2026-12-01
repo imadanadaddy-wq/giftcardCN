@@ -217,37 +217,50 @@
       border: 1px solid var(--line);
     }
 
-    /* 결제 QR 2칸 나란히 표시 (알리페이 / 위챗페이) */
-    .pay-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+    /* 결제 수단 탭 (알리페이 / 위챗페이 버튼을 누르면 해당 QR 표시) */
+    .pay-tabs {
       margin: 12px 0;
       width: 100%;
     }
 
-    .pay-item {
-      margin: 0;
-      padding: 10px;
-      min-width: 0;
+    .tab-list {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 11px 12px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      text-align: center;
-    }
-
-    .pay-item figcaption {
-      margin-bottom: 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font: inherit;
       font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
     }
 
-    .pay-item img {
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .tab-btn.on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tab-panel {
       display: block;
       width: 100%;
-      height: auto;
+      max-height: 430px;
+      margin: 0 auto;
       object-fit: contain;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
     }
+
+    .tab-panel[hidden] { display: none; }
 
     .image-sequence {
       margin: 12px 0;
@@ -449,7 +462,7 @@
           "卖家将根据人民币兑美元汇率，告知您需支付的金额。",
           "价格：1个月订阅 70美元，单次会话（Session）50美元。"
         ],
-        images: []
+        images: ["step2-1.png", "step2-2.png"]
       },
       {
         // [3단계] 결제 (QR 코드 이미지)
@@ -458,8 +471,8 @@
           "请扫描下方二维码，通过微信支付或支付宝完成付款。"
         ],
         images: ["ALI.png", "WECHAT.png"],
-        layout: "grid",                  // 슬라이드 대신 칸으로 나눠 동시에 표시
-        captions: ["支付宝", "微信支付"]   // images와 같은 순서 (왼쪽: 알리페이 / 오른쪽: 위챗페이)
+        layout: "tabs",                  // 버튼을 누르면 해당 결제수단 QR만 표시
+        captions: ["支付宝", "微信支付"]   // images와 같은 순서 (첫 번째가 기본 선택)
       },
       {
         // [4단계] 코드 수령 및 등록 (마지막 단계는 이미지가 문구보다 먼저 표시됩니다)
@@ -509,21 +522,33 @@
     const renderImages = (item) => {
       if (!item.images || item.images.length === 0) return "";
 
-      // layout: "grid" → 이미지를 슬라이드 없이 칸으로 나눠 동시에 표시 (captions로 칸 제목 지정)
-      if (item.layout === "grid") {
+      // layout: "tabs" → captions 이름의 버튼을 만들고, 누른 버튼의 이미지만 표시
+      // (images와 captions는 같은 순서, 첫 번째 탭이 기본 선택)
+      if (item.layout === "tabs") {
+        const captions = item.captions || [];
         return `
-          <div class="pay-grid">
+          <div class="pay-tabs">
+            <div class="tab-list" role="tablist">
+              ${item.images.map((file, i) => `
+                <button
+                  type="button"
+                  class="tab-btn${i === 0 ? " on" : ""}"
+                  role="tab"
+                  aria-selected="${i === 0}"
+                  data-tab="${i}"
+                >${escapeHTML(captions[i] || `${i + 1}`)}</button>
+              `).join("")}
+            </div>
             ${item.images.map((file, i) => `
-              <figure class="pay-item">
-                <figcaption>${escapeHTML((item.captions || [])[i] || "")}</figcaption>
-                <img
-                  src="img/${encodeURIComponent(file)}"
-                  alt="${escapeHTML((item.captions || [])[i] || item.title)}"
-                  loading="lazy"
-                  onload="syncHeight()"
-                  onerror="this.closest('.pay-item').remove(); syncHeight();"
-                >
-              </figure>
+              <img
+                class="tab-panel"
+                ${i === 0 ? "" : "hidden"}
+                data-panel="${i}"
+                src="img/${encodeURIComponent(file)}"
+                alt="${escapeHTML(captions[i] || item.title)}"
+                onload="syncHeight()"
+                onerror="this.remove(); syncHeight();"
+              >
             `).join("")}
           </div>
         `;
@@ -676,6 +701,23 @@
     };
 
     track.addEventListener("click", (event) => {
+      // 결제수단 탭: 누른 버튼을 활성화하고 해당 이미지만 표시
+      const tab = event.target.closest("[data-tab]");
+      if (tab) {
+        const box = tab.closest(".pay-tabs");
+        const index = tab.dataset.tab;
+        box.querySelectorAll(".tab-btn").forEach((button) => {
+          const active = button.dataset.tab === index;
+          button.classList.toggle("on", active);
+          button.setAttribute("aria-selected", String(active));
+        });
+        box.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== index;
+        });
+        syncHeight();
+        return;
+      }
+
       const control = event.target.closest("[data-seq]");
       if (control) {
         const sequence = control.closest(".image-sequence");
@@ -724,6 +766,12 @@
     // 앞의 것이 실패(차단/지연)하면 자동으로 다음 소스로 넘어갑니다.
     const RATE_SOURCES = [
       {
+        // Frankfurter v2 (현행 버전)
+        url: "https://api.frankfurter.dev/v2/rate/USD/CNY",
+        pick: (d) => ({ rate: d?.rate, date: d?.date })
+      },
+      {
+        // Frankfurter v1 (지원 종료 예정이지만 아직 작동)
         url: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY",
         pick: (d) => ({ rate: d?.rates?.CNY, date: d?.date })
       },
@@ -735,12 +783,28 @@
             ? new Date(d.time_last_update_unix * 1000).toISOString().slice(0, 10)
             : ""
         })
+      },
+      {
+        // 예비 소스
+        url: "https://api.exchangerate-api.com/v4/latest/USD",
+        pick: (d) => ({ rate: d?.rates?.CNY, date: d?.date })
       }
     ];
 
     const PRICES_USD = { month: 70, session: 50 }; // 안내 가격 (USD)
     const RATE_CACHE_KEY = "violetCnyRate";
     const RATE_CACHE_MS = 10 * 60 * 1000; // 10분 캐시 (갱신 주기와 동일, API 호출 최소화)
+
+    // 타임아웃 fetch (AbortSignal.timeout은 구형 브라우저/위챗 내장 브라우저에서 없을 수 있어 직접 구현)
+    const fetchWithTimeout = async (url, ms) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    };
 
     const fetchRate = async () => {
       // 1시간 이내 캐시가 있으면 재사용
@@ -752,8 +816,11 @@
       for (const source of RATE_SOURCES) {
         try {
           // 소스당 5초 안에 응답이 없으면 포기하고 다음 소스로
-          const response = await fetch(source.url, { signal: AbortSignal.timeout(5000) });
-          if (!response.ok) continue;
+          const response = await fetchWithTimeout(source.url, 5000);
+          if (!response.ok) {
+            console.warn("[환율] HTTP 오류", response.status, source.url);
+            continue;
+          }
 
           const { rate, date } = source.pick(await response.json());
           if (typeof rate === "number" && rate > 0) {
@@ -761,7 +828,9 @@
             try { localStorage.setItem(RATE_CACHE_KEY, JSON.stringify(result)); } catch (error) { /* 무시 */ }
             return result;
           }
-        } catch (error) { /* 다음 소스 시도 */ }
+        } catch (error) {
+          console.warn("[환율] 조회 실패 → 다음 소스 시도", source.url, error);
+        }
       }
       return null;
     };
