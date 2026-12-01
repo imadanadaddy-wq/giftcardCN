@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#12141a" />
   <title>使用指南</title>
+  <link rel="icon" type="image/png" href="img/violet-mark.png" />
 
   <style>
     :root {
@@ -162,7 +163,7 @@
       margin-left: -1.2rem;
     }
 
-    /* 화면 하단 고정 실시간 환율 바 (어느 단계에서든 항상 보임) */
+    /* 화면 하단 고정 실시간 환율 바 (PC에서만 표시, 모바일은 아래 미디어쿼리에서 숨김) */
     .rate-bar {
       position: fixed;
       left: 0;
@@ -465,10 +466,13 @@
     }
 
     @media (max-width: 800px) {
-      main { padding-top: 20px; }
+      main { padding-top: 20px; padding-bottom: 40px; }
       .nav.prev { left: 4px; }
       .nav.next { right: 4px; }
       .card { padding: 20px; }
+
+      /* 모바일에서는 하단 환율 바 숨김 (2단계 환율 계산기는 그대로 표시) */
+      .rate-bar { display: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -487,7 +491,7 @@
   <main>
     <!-- 좌측 최상단 로고 이미지 및 브랜드 텍스트 -->
     <div class="site-header">
-      <img src="img/logo.png" alt="Violet 标志" onerror="this.style.display='none'" />
+      <img src="img/violet-mark.png" alt="Violet 标志" onerror="this.style.display='none'" />
       <span class="brand-text">VIOLET.CN</span>
     </div>
 
@@ -532,7 +536,7 @@
     <footer>© <span id="year"></span> <span id="name">Violet.CN</span></footer>
   </main>
 
-  <!-- 하단 고정 실시간 환율 바: 환율 조회에 성공하기 전까지는 숨김 -->
+  <!-- 하단 고정 실시간 환율 바: 환율 조회에 성공하기 전까지는 숨김 (모바일은 CSS로 숨김) -->
   <div class="rate-bar" id="rateBar" hidden aria-live="polite"></div>
 
   <script>
