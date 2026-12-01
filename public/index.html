@@ -61,7 +61,6 @@
       padding: 30px 16px 120px;
     }
 
-    /* 좌측 최상단 로고 + 브랜드 텍스트 영역 */
     .site-header {
       display: flex;
       align-items: center;
@@ -95,6 +94,8 @@
       margin: 0 0 28px;
       text-align: center;
     }
+
+    .stage { position: relative; }
 
     .slider { position: relative; }
 
@@ -197,29 +198,92 @@
       font-size: .8rem;
     }
 
-    /* 2단계 카드 안 환율 박스 (하단 고정 바와 같은 값을 표시) */
-    .rate-box {
-      margin: 8px 0 12px;
-      padding: 12px 16px;
+    /* 환율 계산기 박스 */
+    .calc-panel {
+      margin-top: 20px;
+      padding: 20px;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .calc-panel[hidden] { display: none; }
+
+    .calc-panel h3 { font-size: 1.05rem; margin: 0 0 12px; }
+
+    .calc-rate {
+      padding: 10px 12px;
       border-left: 3px solid var(--accent);
-      border-radius: 10px;
+      border-radius: 8px;
       background: rgba(255, 255, 255, 0.04);
-      font-size: .95rem;
+      font-size: .92rem;
     }
 
-    .rate-box .rate-main { font-weight: 600; }
+    .calc-rate strong { color: var(--accent); font-size: 1.1rem; }
+    .calc-rate small { display: block; margin-top: 2px; color: var(--sub); font-size: .78rem; }
 
-    .rate-box .rate-main strong {
-      color: var(--accent);
-      font-size: 1.1rem;
-    }
+    .calc-presets { display: flex; gap: 8px; margin: 14px 0 4px; }
 
-    .rate-box .rate-sub,
-    .rate-box .rate-note {
-      margin-top: 4px;
-      color: var(--sub);
+    .calc-presets button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 9px 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font: inherit;
       font-size: .85rem;
+      cursor: pointer;
+    }
+
+    .calc-presets button.on {
+      border-color: var(--accent);
+      background: rgba(157, 92, 255, 0.2);
+    }
+
+    .calc-field { display: block; margin-top: 12px; }
+    .calc-field > span { display: block; margin-bottom: 4px; color: var(--sub); font-size: .8rem; }
+
+    .calc-input {
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .calc-input:focus-within { border-color: var(--accent); }
+
+    .calc-input input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px; /* iOS 자동 확대 방지 */
+      font-weight: 600;
+    }
+
+    .calc-input em { margin-left: 8px; color: var(--sub); font-style: normal; font-size: .85rem; }
+
+    .calc-note { margin: 12px 0 0; color: var(--sub); font-size: .78rem; line-height: 1.5; }
+
+    /* 넓은 화면: 슬라이더 오른쪽 사이드로 배치 */
+    @media (min-width: 1340px) {
+      .calc-panel {
+        position: absolute;
+        top: 0;
+        left: calc(100% + 28px);
+        width: 270px;
+        margin-top: 0;
+      }
     }
 
     .imgs {
@@ -430,13 +494,41 @@
     <h1 id="title">使用指南</h1>
     <p class="lead">请左右滑动，按顺序查看。</p>
 
-    <div class="slider">
-      <button class="nav prev" type="button" aria-label="上一步">‹</button>
-      <div class="track" id="track" aria-label="使用指南步骤"></div>
-      <button class="nav next" type="button" aria-label="下一步">›</button>
+    <div class="stage">
+      <div class="slider">
+        <button class="nav prev" type="button" aria-label="上一步">‹</button>
+        <div class="track" id="track" aria-label="使用指南步骤"></div>
+        <button class="nav next" type="button" aria-label="下一步">›</button>
+      </div>
+
+      <div class="dots" id="dots" aria-label="选择步骤"></div>
+
+      <!-- showRate 단계(2단계)에서만 표시되는 환율 계산기 -->
+      <aside class="calc-panel" id="calcPanel" hidden aria-label="汇率计算器">
+        <h3>💱 汇率计算器</h3>
+        <div class="calc-rate" id="calcRate"></div>
+        <div class="calc-presets" id="calcPresets"></div>
+
+        <label class="calc-field">
+          <span>金额（美元）</span>
+          <div class="calc-input">
+            <input id="calcUsd" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+            <em>USD</em>
+          </div>
+        </label>
+
+        <label class="calc-field">
+          <span>预计支付金额（人民币）</span>
+          <div class="calc-input">
+            <input id="calcCny" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+            <em>¥</em>
+          </div>
+        </label>
+
+        <p class="calc-note">汇率仅供参考，实际支付金额以卖家告知为准。</p>
+      </aside>
     </div>
 
-    <div class="dots" id="dots" aria-label="选择步骤"></div>
     <footer>© <span id="year"></span> <span id="name">Violet.CN</span></footer>
   </main>
 
@@ -470,7 +562,6 @@
     // bullets 항목이 { plain: true, text: "..." } 형태면 불릿 없이 문구만 표시합니다.
     const steps = [
       {
-        // [1단계] 구매 전 안내사항
         title: "购买前须知",
         bullets: [
           { plain: true, text: "交易前，请务必仔细阅读以下内容。" },
@@ -480,7 +571,7 @@
         images: []
       },
       {
-        // [2단계] QQ 친구 추가 (이미지는 QQ 안내 이미지로 교체 필요)
+        // QQ 친구 추가 (이미지는 QQ 안내 이미지로 교체 필요)
         title: `添加QQ好友（QQ号：${QQ_NUMBER}）`,
         bullets: [
           "添加好友后，请告知您需要充值的额度。",
@@ -488,10 +579,9 @@
           "价格：1个月订阅 70美元，单次会话（Session）50美元。"
         ],
         images: [],
-        showRate: true // 이 카드에도 환율 박스를 표시
+        showRate: true // 이 단계에서만 환율 계산기 박스를 표시
       },
       {
-        // [3단계] 결제 (QR 코드 이미지)
         title: "付款",
         bullets: [
           "请扫描下方二维码，通过微信支付或支付宝完成付款。"
@@ -501,7 +591,7 @@
         captions: ["支付宝", "微信支付"]   // images와 같은 순서 (첫 번째가 기본 선택)
       },
       {
-        // [4단계] 코드 수령 및 등록 (마지막 단계는 이미지가 문구보다 먼저 표시됩니다)
+        // 마지막 단계는 이미지가 문구보다 먼저 표시됩니다
         title: "领取并兑换代码",
         images: ["bill1.png", "bill2.png"],
         bullets: [
@@ -543,13 +633,12 @@
     };
 
     // 이미지 영역 렌더링
+    // - layout "tabs": 결제수단 탭
     // - 2장 이상: 클릭/버튼으로 넘기는 시퀀스 뷰어
     // - 1장: 단일 이미지 / 로드 실패 시 조용히 제거
     const renderImages = (item) => {
       if (!item.images || item.images.length === 0) return "";
 
-      // layout: "tabs" → captions 이름의 버튼을 만들고, 누른 버튼의 이미지만 표시
-      // (images와 captions는 같은 순서, 첫 번째 탭이 기본 선택)
       if (item.layout === "tabs") {
         const captions = item.captions || [];
         return `
@@ -633,8 +722,6 @@
             ${(step.bullets || []).map(renderBullet).join("")}
           </ul>
 
-          ${step.showRate ? `<div class="rate-box">汇率加载中…</div>` : ""}
-
           ${index === steps.length - 1 ? "" : renderImages(step)}
 
           ${step.button ? `
@@ -690,7 +777,9 @@
       }
     };
 
-    // 이전/다음 버튼 활성 상태와 페이지 점 갱신
+    let rateData = null; // 조회된 환율 (실패 시 null → 계산기 숨김)
+
+    // 이전/다음 버튼 활성 상태, 페이지 점, 계산기 박스 표시 갱신
     const update = () => {
       const current = getCurrentIndex();
 
@@ -702,6 +791,10 @@
         dot.classList.toggle("on", active);
         dot.setAttribute("aria-current", active ? "step" : "false");
       });
+
+      // showRate 단계에서만, 환율 조회에 성공했을 때만 계산기 표시
+      const panel = $("calcPanel");
+      if (panel) panel.hidden = !(steps[current].showRate && rateData);
 
       syncHeight();
     };
@@ -791,15 +884,12 @@
 
     // ---------- 실시간 환율 (USD → CNY) ----------
     // API 키가 필요 없고 CORS를 허용하는 무료 환율 API를 순서대로 시도합니다.
-    // 앞의 것이 실패(차단/지연)하면 자동으로 다음 소스로 넘어갑니다.
     const RATE_SOURCES = [
       {
-        // Frankfurter v2 (현행 버전)
         url: "https://api.frankfurter.dev/v2/rate/USD/CNY",
         pick: (d) => ({ rate: d?.rate, date: d?.date })
       },
       {
-        // Frankfurter v1 (지원 종료 예정이지만 아직 작동)
         url: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=CNY",
         pick: (d) => ({ rate: d?.rates?.CNY, date: d?.date })
       },
@@ -813,7 +903,6 @@
         })
       },
       {
-        // 예비 소스
         url: "https://api.exchangerate-api.com/v4/latest/USD",
         pick: (d) => ({ rate: d?.rates?.CNY, date: d?.date })
       }
@@ -821,7 +910,7 @@
 
     const PRICES_USD = { month: 70, session: 50 }; // 안내 가격 (USD)
     const RATE_CACHE_KEY = "violetCnyRate";
-    const RATE_CACHE_MS = 10 * 60 * 1000; // 10분 캐시 (갱신 주기와 동일, API 호출 최소화)
+    const RATE_CACHE_MS = 10 * 60 * 1000; // 10분 캐시
 
     // 타임아웃 fetch (AbortSignal.timeout은 구형 브라우저/위챗 내장 브라우저에서 없을 수 있어 직접 구현)
     const fetchWithTimeout = async (url, ms) => {
@@ -835,7 +924,7 @@
     };
 
     const fetchRate = async () => {
-      // 1시간 이내 캐시가 있으면 재사용
+      // 10분 이내 캐시가 있으면 재사용
       try {
         const cached = JSON.parse(localStorage.getItem(RATE_CACHE_KEY) || "null");
         if (cached && Date.now() - cached.t < RATE_CACHE_MS) return cached;
@@ -843,7 +932,6 @@
 
       for (const source of RATE_SOURCES) {
         try {
-          // 소스당 5초 안에 응답이 없으면 포기하고 다음 소스로
           const response = await fetchWithTimeout(source.url, 5000);
           if (!response.ok) {
             console.warn("[환율] HTTP 오류", response.status, source.url);
@@ -863,22 +951,64 @@
       return null;
     };
 
-    // 하단 고정 바에 환율 표시 (성공 시 바를 보이고, 실패 시 숨김)
+    // ---------- 환율 계산기 ----------
+    const usdInput = $("calcUsd");
+    const cnyInput = $("calcCny");
+    const presetBox = $("calcPresets");
+
+    presetBox.innerHTML = [["单次会话", PRICES_USD.session], ["1个月订阅", PRICES_USD.month]]
+      .map(([label, usd]) => `<button type="button" data-usd="${usd}">${label} $${usd}</button>`)
+      .join("");
+
+    const parseNum = (v) => parseFloat(String(v).replace(/[^\d.]/g, ""));
+
+    const markPreset = (usd) => {
+      presetBox.querySelectorAll("button").forEach((b) =>
+        b.classList.toggle("on", Number(b.dataset.usd) === usd));
+    };
+
+    const syncFromUsd = () => {
+      if (!rateData) return;
+      const usd = parseNum(usdInput.value);
+      cnyInput.value = isNaN(usd) ? "" : (usd * rateData.rate).toFixed(2);
+      markPreset(usd);
+    };
+
+    const syncFromCny = () => {
+      if (!rateData) return;
+      const cny = parseNum(cnyInput.value);
+      const usd = isNaN(cny) ? NaN : Math.round((cny / rateData.rate) * 100) / 100;
+      usdInput.value = isNaN(usd) ? "" : String(usd);
+      markPreset(usd);
+    };
+
+    usdInput.addEventListener("input", syncFromUsd);
+    cnyInput.addEventListener("input", syncFromCny);
+    presetBox.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-usd]");
+      if (!btn) return;
+      usdInput.value = btn.dataset.usd;
+      syncFromUsd();
+    });
+
+    // 하단 고정 바 + 계산기 박스에 환율 표시 (실패 시 숨김)
     const loadRate = async () => {
       const bar = document.getElementById("rateBar");
       if (!bar) return;
 
       const data = await fetchRate();
 
-      // 모든 소스 실패 시 바를 숨김 (잘못된 정보 노출 방지)
+      // 모든 소스 실패 시 숨김 (잘못된 정보 노출 방지)
       if (!data) {
+        rateData = null;
         bar.hidden = true;
-        document.querySelectorAll(".rate-box").forEach((box) => box.remove());
-        syncHeight();
+        update();
         return;
       }
 
+      rateData = data;
       const { rate, date } = data;
+
       bar.innerHTML = `
         <span class="rate-main">实时汇率 1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</span>
         <span class="rate-sub">70美元 ≈ ¥${Math.round(PRICES_USD.month * rate)} ｜ 50美元 ≈ ¥${Math.round(PRICES_USD.session * rate)}</span>
@@ -886,22 +1016,20 @@
       `;
       bar.hidden = false;
 
-      // 2단계 카드 안 박스도 같은 값으로 갱신
-      document.querySelectorAll(".rate-box").forEach((box) => {
-        box.innerHTML = `
-          <div class="rate-main">实时汇率：1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</div>
-          <div class="rate-sub">参考：1个月订阅 70美元 ≈ ¥${Math.round(PRICES_USD.month * rate)}，单次会话 50美元 ≈ ¥${Math.round(PRICES_USD.session * rate)}</div>
-          <div class="rate-note">汇率仅供参考，实际支付金额以卖家告知为准。${date ? `（更新日期：${escapeHTML(date)}）` : ""}</div>
-        `;
-      });
-      syncHeight();
+      $("calcRate").innerHTML = `
+        <div>参考汇率 1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</div>
+        ${date ? `<small>更新日期：${escapeHTML(date)}</small>` : ""}
+      `;
+
+      if (!usdInput.value && !cnyInput.value) usdInput.value = PRICES_USD.session; // 기본값 단次会话
+      syncFromUsd();
+      update();
     };
 
     // 선택 사항: /config.json에 {"siteName":"Violet.CN"}이 있으면 사이트 이름을 변경합니다.
     const init = async () => {
       $("year").textContent = new Date().getFullYear();
 
-      // 배경 동영상 랜덤 설정 실행
       setRandomBackgroundVideo();
 
       try {
