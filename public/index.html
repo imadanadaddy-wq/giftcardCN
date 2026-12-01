@@ -197,6 +197,31 @@
       font-size: .8rem;
     }
 
+    /* 2단계 카드 안 환율 박스 (하단 고정 바와 같은 값을 표시) */
+    .rate-box {
+      margin: 8px 0 12px;
+      padding: 12px 16px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: .95rem;
+    }
+
+    .rate-box .rate-main { font-weight: 600; }
+
+    .rate-box .rate-main strong {
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+
+    .rate-box .rate-sub,
+    .rate-box .rate-note {
+      margin-top: 4px;
+      color: var(--sub);
+      font-size: .85rem;
+    }
+
     .imgs {
       display: flex;
       flex-direction: column;
@@ -462,7 +487,8 @@
           "卖家将根据人民币兑美元汇率，告知您需支付的金额。",
           "价格：1个月订阅 70美元，单次会话（Session）50美元。"
         ],
-        images: []
+        images: [],
+        showRate: true // 이 카드에도 환율 박스를 표시
       },
       {
         // [3단계] 결제 (QR 코드 이미지)
@@ -606,6 +632,8 @@
           <ul>
             ${(step.bullets || []).map(renderBullet).join("")}
           </ul>
+
+          ${step.showRate ? `<div class="rate-box">汇率加载中…</div>` : ""}
 
           ${index === steps.length - 1 ? "" : renderImages(step)}
 
@@ -845,6 +873,8 @@
       // 모든 소스 실패 시 바를 숨김 (잘못된 정보 노출 방지)
       if (!data) {
         bar.hidden = true;
+        document.querySelectorAll(".rate-box").forEach((box) => box.remove());
+        syncHeight();
         return;
       }
 
@@ -855,6 +885,16 @@
         <span class="rate-note">仅供参考，以卖家告知金额为准${date ? `（${escapeHTML(date)}）` : ""}</span>
       `;
       bar.hidden = false;
+
+      // 2단계 카드 안 박스도 같은 값으로 갱신
+      document.querySelectorAll(".rate-box").forEach((box) => {
+        box.innerHTML = `
+          <div class="rate-main">实时汇率：1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</div>
+          <div class="rate-sub">参考：1个月订阅 70美元 ≈ ¥${Math.round(PRICES_USD.month * rate)}，单次会话 50美元 ≈ ¥${Math.round(PRICES_USD.session * rate)}</div>
+          <div class="rate-note">汇率仅供参考，实际支付金额以卖家告知为准。${date ? `（更新日期：${escapeHTML(date)}）` : ""}</div>
+        `;
+      });
+      syncHeight();
     };
 
     // 선택 사항: /config.json에 {"siteName":"Violet.CN"}이 있으면 사이트 이름을 변경합니다.
