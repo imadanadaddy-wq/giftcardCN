@@ -58,7 +58,7 @@
       z-index: 1;
       max-width: 760px;
       margin: 0 auto;
-      padding: 30px 16px 64px;
+      padding: 30px 16px 120px;
     }
 
     /* 좌측 최상단 로고 + 브랜드 텍스트 영역 */
@@ -161,29 +161,40 @@
       margin-left: -1.2rem;
     }
 
-    /* 실시간 환율 안내 박스 */
-    .rate-box {
-      margin: 8px 0 12px;
-      padding: 12px 16px;
-      border: 1px solid var(--line);
-      border-left: 3px solid var(--accent);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      font-size: .95rem;
+    /* 화면 하단 고정 실시간 환율 바 (어느 단계에서든 항상 보임) */
+    .rate-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 16px;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: rgba(18, 20, 26, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      font-size: .9rem;
+      text-align: center;
     }
 
-    .rate-box .rate-main { font-weight: 600; }
+    .rate-bar[hidden] { display: none; }
 
-    .rate-box .rate-main strong {
+    .rate-bar .rate-main { font-weight: 600; }
+
+    .rate-bar .rate-main strong {
       color: var(--accent);
-      font-size: 1.1rem;
+      font-size: 1.05rem;
     }
 
-    .rate-box .rate-sub,
-    .rate-box .rate-note {
-      margin-top: 4px;
+    .rate-bar .rate-sub,
+    .rate-bar .rate-note {
       color: var(--sub);
-      font-size: .85rem;
+      font-size: .8rem;
     }
 
     .imgs {
@@ -204,6 +215,38 @@
       object-fit: contain;
       border-radius: 10px;
       border: 1px solid var(--line);
+    }
+
+    /* 결제 QR 2칸 나란히 표시 (알리페이 / 위챗페이) */
+    .pay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+      width: 100%;
+    }
+
+    .pay-item {
+      margin: 0;
+      padding: 10px;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      text-align: center;
+    }
+
+    .pay-item figcaption {
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .pay-item img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      border-radius: 8px;
     }
 
     .image-sequence {
@@ -359,6 +402,9 @@
     <footer>© <span id="year"></span> <span id="name">Violet.CN</span></footer>
   </main>
 
+  <!-- 하단 고정 실시간 환율 바: 환율 조회에 성공하기 전까지는 숨김 -->
+  <div class="rate-bar" id="rateBar" hidden aria-live="polite"></div>
+
   <script>
     // 랜덤으로 재생할 배경 영상 파일 목록 (원하는 만큼 추가/수정 가능)
     const backgroundVideos = [
@@ -403,8 +449,7 @@
           "卖家将根据人民币兑美元汇率，告知您需支付的金额。",
           "价格：1个月订阅 70美元，单次会话（Session）50美元。"
         ],
-        images: ["step2-1.png", "step2-2.png"],
-        showRate: true // 이 카드에 실시간 환율 박스를 표시
+        images: []
       },
       {
         // [3단계] 결제 (QR 코드 이미지)
@@ -412,7 +457,9 @@
         bullets: [
           "请扫描下方二维码，通过微信支付或支付宝完成付款。"
         ],
-        images: ["ALI.png", "WECHAT.png"]
+        images: ["ALI.png", "WECHAT.png"],
+        layout: "grid",                  // 슬라이드 대신 칸으로 나눠 동시에 표시
+        captions: ["支付宝", "微信支付"]   // images와 같은 순서 (왼쪽: 알리페이 / 오른쪽: 위챗페이)
       },
       {
         // [4단계] 코드 수령 및 등록 (마지막 단계는 이미지가 문구보다 먼저 표시됩니다)
@@ -420,11 +467,11 @@
         images: ["bill1.png", "bill2.png"],
         bullets: [
           "确认收款后，卖家会将16位礼品卡兑换码发送给您。",
-          "请点击下方【前往充值页面	】按钮进入。（panel.violet.cx）",
+          "请点击下方【前往充值页面】按钮进入。（panel.violet.cx）",
           "点击【兑换礼品卡】按钮，输入卖家提供的16位兑换码，额度即可充值到账。"
         ],
         button: {
-          label: "前往充值页面	", // 요청에 따라 버튼 이름은 한국어 그대로 유지
+          label: "前往充值页面", // 안내문의 【前往充值页面】와 동일해야 합니다
           url: "https://panel.violet.cx/subscriptions"
         }
       }
@@ -461,6 +508,26 @@
     // - 1장: 단일 이미지 / 로드 실패 시 조용히 제거
     const renderImages = (item) => {
       if (!item.images || item.images.length === 0) return "";
+
+      // layout: "grid" → 이미지를 슬라이드 없이 칸으로 나눠 동시에 표시 (captions로 칸 제목 지정)
+      if (item.layout === "grid") {
+        return `
+          <div class="pay-grid">
+            ${item.images.map((file, i) => `
+              <figure class="pay-item">
+                <figcaption>${escapeHTML((item.captions || [])[i] || "")}</figcaption>
+                <img
+                  src="img/${encodeURIComponent(file)}"
+                  alt="${escapeHTML((item.captions || [])[i] || item.title)}"
+                  loading="lazy"
+                  onload="syncHeight()"
+                  onerror="this.closest('.pay-item').remove(); syncHeight();"
+                >
+              </figure>
+            `).join("")}
+          </div>
+        `;
+      }
 
       if (item.images.length > 1) {
         const files = escapeHTML(JSON.stringify(item.images));
@@ -514,8 +581,6 @@
           <ul>
             ${(step.bullets || []).map(renderBullet).join("")}
           </ul>
-
-          ${step.showRate ? `<div class="rate-box" id="rateBox">汇率加载中…</div>` : ""}
 
           ${index === steps.length - 1 ? "" : renderImages(step)}
 
@@ -675,7 +740,7 @@
 
     const PRICES_USD = { month: 70, session: 50 }; // 안내 가격 (USD)
     const RATE_CACHE_KEY = "violetCnyRate";
-    const RATE_CACHE_MS = 60 * 60 * 1000; // 1시간 캐시 (API 호출 최소화)
+    const RATE_CACHE_MS = 10 * 60 * 1000; // 10분 캐시 (갱신 주기와 동일, API 호출 최소화)
 
     const fetchRate = async () => {
       // 1시간 이내 캐시가 있으면 재사용
@@ -701,26 +766,26 @@
       return null;
     };
 
+    // 하단 고정 바에 환율 표시 (성공 시 바를 보이고, 실패 시 숨김)
     const loadRate = async () => {
-      const box = document.getElementById("rateBox");
-      if (!box) return;
+      const bar = document.getElementById("rateBar");
+      if (!bar) return;
 
       const data = await fetchRate();
 
-      // 모든 소스 실패 시 박스를 숨김 (잘못된 정보 노출 방지)
+      // 모든 소스 실패 시 바를 숨김 (잘못된 정보 노출 방지)
       if (!data) {
-        box.remove();
-        syncHeight();
+        bar.hidden = true;
         return;
       }
 
       const { rate, date } = data;
-      box.innerHTML = `
-        <div class="rate-main">实时汇率：1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</div>
-        <div class="rate-sub">参考：1个月订阅 70美元 ≈ ¥${Math.round(PRICES_USD.month * rate)}，单次会话 50美元 ≈ ¥${Math.round(PRICES_USD.session * rate)}</div>
-        <div class="rate-note">汇率仅供参考，实际支付金额以卖家告知为准。${date ? `（更新日期：${escapeHTML(date)}）` : ""}</div>
+      bar.innerHTML = `
+        <span class="rate-main">实时汇率 1 USD ≈ <strong>${rate.toFixed(4)}</strong> CNY</span>
+        <span class="rate-sub">70美元 ≈ ¥${Math.round(PRICES_USD.month * rate)} ｜ 50美元 ≈ ¥${Math.round(PRICES_USD.session * rate)}</span>
+        <span class="rate-note">仅供参考，以卖家告知金额为准${date ? `（${escapeHTML(date)}）` : ""}</span>
       `;
-      syncHeight();
+      bar.hidden = false;
     };
 
     // 선택 사항: /config.json에 {"siteName":"Violet.CN"}이 있으면 사이트 이름을 변경합니다.
@@ -745,7 +810,8 @@
       }
 
       render();
-      loadRate(); // 카드 렌더링 후 환율 조회 (실패해도 페이지는 정상 동작)
+      loadRate(); // 환율 조회 (실패해도 페이지는 정상 동작)
+      setInterval(loadRate, 10 * 60 * 1000); // 페이지를 열어둔 동안 10분마다 자동 갱신
     };
 
     init();
