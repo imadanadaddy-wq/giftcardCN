@@ -1,4 +1,659 @@
 <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#12141a" />
+  <title>使用指南</title>
+
+  <style>
+    :root {
+      --bg: #12141a;
+      --card: rgba(27, 30, 38, 0.85);
+      --text: #eef0f4;
+      --sub: #9aa2b1;
+      --accent: #9d5cff;
+      --line: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      /* 중국어 간체 폰트를 앞쪽에 배치 */
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+        "Microsoft YaHei", "Noto Sans SC", "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+      overflow-x: hidden;
+    }
+
+    /* 백그라운드 동영상 및 블러 오버레이 스타일 */
+    .bg-video-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .bg-video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(4px);
+      transform: scale(1.06);
+      opacity: 0.45;
+    }
+
+    .bg-video-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(18, 20, 26, 0.4) 0%, rgba(18, 20, 26, 0.92) 100%);
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 30px 16px 64px;
+    }
+
+    /* 좌측 최상단 로고 + 브랜드 텍스트 영역 */
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .site-header img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .site-header .brand-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text);
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin: 0 0 6px;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .lead {
+      color: var(--sub);
+      margin: 0 0 28px;
+      text-align: center;
+    }
+
+    .slider { position: relative; }
+
+    .track {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      transition: height 0.25s ease;
+    }
+
+    .track::-webkit-scrollbar { display: none; }
+
+    .card {
+      flex: 0 0 100%;
+      min-width: 0;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: .9rem;
+      flex: none;
+    }
+
+    .card ul {
+      margin: 6px 0 12px;
+      padding-left: 1.2rem;
+    }
+
+    .card li { margin: 8px 0; }
+
+    /* 번호가 직접 적힌 항목(1. 2.)은 불릿 제거 */
+    .card li.plain {
+      list-style: none;
+      margin-left: -1.2rem;
+    }
+
+    .imgs {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    .imgs img {
+      display: block;
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .image-sequence {
+      margin: 12px 0;
+      width: 100%;
+    }
+
+    .image-sequence img {
+      display: block;
+      width: 100%;
+      max-height: 430px;
+      object-fit: contain;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sequence-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--sub);
+      font-size: .9rem;
+    }
+
+    .sequence-tools button {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      padding: 7px 13px;
+      cursor: pointer;
+    }
+
+    .sequence-tools button:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    .sequence-hint {
+      margin: 6px 0 0;
+      color: var(--sub);
+      font-size: .82rem;
+      text-align: center;
+    }
+
+    .btn {
+      display: inline-block;
+      align-self: center;
+      margin: 16px auto 0;
+      padding: 12px 28px;
+      min-width: 190px;
+      text-align: center;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      transition: filter 0.2s;
+    }
+
+    .btn:hover { filter: brightness(1.12); }
+
+    .nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: #1b1e26;
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .nav.prev { left: -12px; }
+    .nav.next { right: -12px; }
+
+    .nav:disabled {
+      opacity: .3;
+      cursor: default;
+    }
+
+    .dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .dot.on { background: var(--accent); }
+
+    footer {
+      color: var(--sub);
+      font-size: .85rem;
+      margin-top: 28px;
+      text-align: center;
+    }
+
+    @media (max-width: 800px) {
+      main { padding-top: 20px; }
+      .nav.prev { left: 4px; }
+      .nav.next { right: 4px; }
+      .card { padding: 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track { scroll-behavior: auto; transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 백그라운드 랜덤 무한 재생 동영상 영역 -->
+  <div class="bg-video-wrap" aria-hidden="true">
+    <video id="bgVideo" autoplay loop muted playsinline></video>
+    <div class="bg-video-overlay"></div>
+  </div>
+
+  <main>
+    <!-- 좌측 최상단 로고 이미지 및 브랜드 텍스트 -->
+    <div class="site-header">
+      <img src="img/logo.png" alt="Violet 标志" onerror="this.style.display='none'" />
+      <span class="brand-text">VIOLET.CN</span>
+    </div>
+
+    <h1 id="title">使用指南</h1>
+    <p class="lead">请左右滑动，按顺序查看。</p>
+
+    <div class="slider">
+      <button class="nav prev" type="button" aria-label="上一步">‹</button>
+      <div class="track" id="track" aria-label="使用指南步骤"></div>
+      <button class="nav next" type="button" aria-label="下一步">›</button>
+    </div>
+
+    <div class="dots" id="dots" aria-label="选择步骤"></div>
+    <footer>© <span id="year"></span> <span id="name">Violet.CN</span></footer>
+  </main>
+
+  <script>
+    // 랜덤으로 재생할 배경 영상 파일 목록 (원하는 만큼 추가/수정 가능)
+    const backgroundVideos = [
+      "img/bg1.mp4",
+      "img/bg2.mp4",
+      "img/bg3.mp4"
+    ];
+
+    // 접속할 때마다 무작위로 영상 하나 선택하여 적용
+    const setRandomBackgroundVideo = () => {
+      const videoElement = document.getElementById("bgVideo");
+      if (backgroundVideos.length > 0) {
+        const randomIndex = Math.floor(Math.random() * backgroundVideos.length);
+        videoElement.src = backgroundVideos[randomIndex];
+        videoElement.load();
+      }
+    };
+
+    // ★ QQ 번호가 확정되면 여기에만 입력하면 2단계 제목에 자동 반영됩니다.
+    const QQ_NUMBER = "";
+
+    // 카드 내용은 이 배열에서 수정하면 됩니다.
+    // 이미지는 사이트의 img/ 폴더에 업로드한 파일명을 적어주세요.
+    // 배열 순서가 곧 화면에 표시되는 단계 순서이며, 번호는 자동으로 붙습니다.
+    // bullets 항목이 { plain: true, text: "..." } 형태면 불릿 없이 문구만 표시합니다.
+    const steps = [
+      {
+        // [1단계] 구매 전 안내사항
+        title: "购买前须知",
+        bullets: [
+          { plain: true, text: "交易前，请务必仔细阅读以下内容。" },
+          { plain: true, text: "1. 退款说明：兑换码一经发放，因个人原因（如改变主意）申请取消或退款的，恕不受理。" },
+          { plain: true, text: "2. 资金安全：请仅使用本人所有或有权使用的资金付款。严禁使用他人资金、代付转账或冒用他人身份付款。" }
+        ],
+        images: []
+      },
+      {
+        // [2단계] QQ 친구 추가 (이미지는 QQ 안내 이미지로 교체 필요)
+        title: `添加QQ好友（QQ号：${QQ_NUMBER}）`,
+        bullets: [
+          "添加好友后，请告知您需要充值的额度。",
+          "卖家将根据人民币兑美元汇率，告知您需支付的金额。",
+          "价格：1个月订阅 70美元，单次会话（Session）50美元。"
+        ],
+        images: ["step2-1.png", "step2-2.png"]
+      },
+      {
+        // [3단계] 결제 (QR 코드 이미지)
+        title: "付款",
+        bullets: [
+          "请扫描下方二维码，通过微信支付或支付宝完成付款。"
+        ],
+        images: ["step3-wechat.png", "step3-alipay.png"]
+      },
+      {
+        // [4단계] 코드 수령 및 등록 (마지막 단계는 이미지가 문구보다 먼저 표시됩니다)
+        title: "领取并兑换代码",
+        images: ["step4.png", "step4-2.png"],
+        bullets: [
+          "确认收款后，卖家会将16位礼品卡兑换码发送给您。",
+          "请点击下方【前往充值页面】按钮进入。（panel.violet.cx）",
+          "点击【兑换礼品卡】按钮，输入卖家提供的16位兑换码，额度即可充值到账。"
+        ],
+        button: {
+          label: "前往充值页面", // 요청에 따라 버튼 이름은 한국어 그대로 유지
+          url: "https://panel.violet.cx/subscriptions"
+        }
+      }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const track = $("track");
+    const dots = $("dots");
+    const prev = document.querySelector(".nav.prev");
+    const next = document.querySelector(".nav.next");
+
+    // HTML에 안전하게 표시하기 위한 문자열 이스케이프 (XSS 방지)
+    const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
+
+    // 줄바꿈(\n)을 <br>로 변환해 화면에 표시
+    const formatBullet = (value) => escapeHTML(value).replace(/\n/g, "<br>");
+
+    // 불릿 항목 렌더링 (문자열 또는 { plain, text } 객체 모두 지원)
+    const renderBullet = (bullet) => {
+      const isObject = typeof bullet === "object" && bullet !== null;
+      const text = isObject ? bullet.text : bullet;
+      const cls = isObject && bullet.plain ? ' class="plain"' : "";
+      return `<li${cls}>${formatBullet(text)}</li>`;
+    };
+
+    // 이미지 영역 렌더링
+    // - 2장 이상: 클릭/버튼으로 넘기는 시퀀스 뷰어
+    // - 1장: 단일 이미지 / 로드 실패 시 조용히 제거
+    const renderImages = (item) => {
+      if (!item.images || item.images.length === 0) return "";
+
+      if (item.images.length > 1) {
+        const files = escapeHTML(JSON.stringify(item.images));
+        return `
+          <div class="image-sequence" data-title="${escapeHTML(item.title)}" data-images='${files}' data-index="0">
+            <img
+              class="sequence-image"
+              src="img/${encodeURIComponent(item.images[0])}"
+              alt="${escapeHTML(item.title)} 指引图片 1"
+              loading="lazy"
+              draggable="false"
+              onload="syncHeight()"
+              onerror="this.style.display='none'; syncHeight();"
+            >
+            <div class="sequence-tools">
+              <button type="button" data-seq="prev" disabled>上一张</button>
+              <span class="sequence-count">1 / ${item.images.length}</span>
+              <button type="button" data-seq="next">下一张</button>
+            </div>
+            <p class="sequence-hint">电脑端请右键点击图片，手机端请轻触图片，即可查看下一张。</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="imgs">
+          ${item.images.map((file) => `
+            <img
+              src="img/${encodeURIComponent(file)}"
+              alt="${escapeHTML(item.title)} 指引图片"
+              loading="lazy"
+              onload="syncHeight()"
+              onerror="this.remove(); syncHeight();"
+            >
+          `).join("")}
+        </div>
+      `;
+    };
+
+    // 카드와 페이지 점 전체 렌더링
+    const render = () => {
+      track.innerHTML = steps.map((step, index) => `
+        <article class="card">
+          <h2>
+            <span class="num">${index + 1}</span>
+            ${escapeHTML(step.title)}
+          </h2>
+
+          ${index === steps.length - 1 ? renderImages(step) : ""}
+
+          <ul>
+            ${(step.bullets || []).map(renderBullet).join("")}
+          </ul>
+
+          ${index === steps.length - 1 ? "" : renderImages(step)}
+
+          ${step.button ? `
+            <a
+              class="btn"
+              href="${escapeHTML(step.button.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >${escapeHTML(step.button.label)}</a>
+          ` : ""}
+        </article>
+      `).join("");
+
+      dots.innerHTML = steps.map((step, index) => `
+        <button
+          class="dot"
+          type="button"
+          aria-label="前往第${index + 1}步"
+          data-i="${index}"
+        ></button>
+      `).join("");
+
+      update();
+    };
+
+    // 현재 스크롤 위치로 몇 번째 카드인지 계산 (카드 너비 + gap 16px)
+    const getCurrentIndex = () => {
+      const cardWidth = track.clientWidth;
+      if (!cardWidth) return 0;
+      return Math.max(0, Math.min(
+        steps.length - 1,
+        Math.round(track.scrollLeft / (cardWidth + 16))
+      ));
+    };
+
+    // 현재 카드 높이에 맞춰 트랙 높이 동기화 (카드별 높이 차이 대응)
+    const syncHeight = () => {
+      const currentCard = track.children[getCurrentIndex()];
+      if (currentCard) {
+        track.style.height = currentCard.offsetHeight + "px";
+      }
+    };
+
+    // 지정한 단계로 부드럽게 이동
+    const go = (index) => {
+      const targetIndex = Math.max(0, Math.min(steps.length - 1, index));
+      const target = track.children[targetIndex];
+      if (target) {
+        track.scrollTo({
+          left: target.offsetLeft - track.offsetLeft,
+          behavior: "smooth"
+        });
+      }
+    };
+
+    // 이전/다음 버튼 활성 상태와 페이지 점 갱신
+    const update = () => {
+      const current = getCurrentIndex();
+
+      prev.disabled = current <= 0;
+      next.disabled = current >= steps.length - 1;
+
+      [...dots.children].forEach((dot, index) => {
+        const active = index === current;
+        dot.classList.toggle("on", active);
+        dot.setAttribute("aria-current", active ? "step" : "false");
+      });
+
+      syncHeight();
+    };
+
+    // 이미지 시퀀스 이동 (direction: +1 다음 / -1 이전)
+    const moveSequence = (sequence, direction) => {
+      const files = JSON.parse(sequence.dataset.images || "[]");
+      if (!files.length) return;
+
+      const current = Number(sequence.dataset.index || 0);
+      const nextIndex = Math.max(0, Math.min(files.length - 1, current + direction));
+      if (nextIndex === current) return;
+
+      sequence.dataset.index = String(nextIndex);
+      const title = sequence.dataset.title || "指引";
+      const image = sequence.querySelector(".sequence-image");
+      image.style.display = "";
+      image.src = "img/" + encodeURIComponent(files[nextIndex]);
+      image.alt = `${title} 指引图片 ${nextIndex + 1}`;
+      sequence.querySelector(".sequence-count").textContent =
+        `${nextIndex + 1} / ${files.length}`;
+      sequence.querySelector('[data-seq="prev"]').disabled = nextIndex === 0;
+      sequence.querySelector('[data-seq="next"]').disabled =
+        nextIndex === files.length - 1;
+    };
+
+    track.addEventListener("click", (event) => {
+      const control = event.target.closest("[data-seq]");
+      if (control) {
+        const sequence = control.closest(".image-sequence");
+        moveSequence(sequence, control.dataset.seq === "next" ? 1 : -1);
+        return;
+      }
+
+      if (event.target.classList.contains("sequence-image")) {
+        moveSequence(event.target.closest(".image-sequence"), 1);
+      }
+    });
+
+    // PC: 이미지 우클릭 시 다음 이미지로 이동
+    track.addEventListener("contextmenu", (event) => {
+      if (!event.target.classList.contains("sequence-image")) return;
+      event.preventDefault();
+      moveSequence(event.target.closest(".image-sequence"), 1);
+    });
+
+    // 스크롤 시 프레임당 한 번만 갱신 (성능 최적화)
+    track.addEventListener("scroll", () => {
+      window.requestAnimationFrame(update);
+    });
+
+    window.addEventListener("resize", syncHeight);
+
+    prev.addEventListener("click", () => go(getCurrentIndex() - 1));
+    next.addEventListener("click", () => go(getCurrentIndex() + 1));
+
+    dots.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-i]");
+      if (!button) return;
+      go(Number(button.dataset.i));
+    });
+
+    document.addEventListener("keydown", (event) => {
+      // 입력 중인 요소에서는 좌우 화살표 단축키를 실행하지 않습니다.
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+      if (event.key === "ArrowLeft") go(getCurrentIndex() - 1);
+      if (event.key === "ArrowRight") go(getCurrentIndex() + 1);
+    });
+
+    // 선택 사항: /config.json에 {"siteName":"Violet.CN"}이 있으면 사이트 이름을 변경합니다.
+    const init = async () => {
+      $("year").textContent = new Date().getFullYear();
+
+      // 배경 동영상 랜덤 설정 실행
+      setRandomBackgroundVideo();
+
+      try {
+        const response = await fetch("/config.json");
+        if (response.ok) {
+          const config = await response.json();
+          if (config.siteName) {
+            $("title").textContent = config.siteName;
+            document.title = config.siteName;
+            $("name").textContent = config.siteName;
+          }
+        }
+      } catch (error) {
+        // config.json은 선택 사항이므로 오류를 무시합니다.
+      }
+
+      render();
+    };
+
+    init();
+  </script>
+</body>
+</html><!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
